@@ -128,7 +128,25 @@ function drawLanternRow(ctx, applied) {
   }
   ctx.fillStyle = 'rgba(0,0,0,0.18)';
   ctx.fillRect(10, 352, 238, 6);
-  // Shop sign: a hanging board, 酒 or 茶.
+  // Shop door on the left building, and a hanging noodle-shop sign on
+  // the middle building — scenery, identical in both panels.
+  ctx.fillStyle = '#4a2c12';
+  ctx.fillRect(178, 378, 56, 102);
+  ctx.fillStyle = '#6b4225';
+  ctx.fillRect(184, 384, 44, 96);
+  ctx.fillStyle = '#c8932a';
+  circle(ctx, 222, 434, 3);
+  ctx.fillStyle = '#7a4a21';
+  rr(ctx, 296, 330, 26, 60, 4);
+  ctx.strokeStyle = '#4a2c12';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(296, 330, 26, 60);
+  ctx.fillStyle = '#f7ead0';
+  ctx.font = 'bold 20px "Noto Serif CJK SC", serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('面', 309, 360);
+  // Shop sign: a hanging board, 酒 or 洒 (one component apart).
   ctx.fillStyle = '#7a4a21';
   rr(ctx, 118, 178, 46, 66, 5);
   ctx.strokeStyle = '#4a2c12';
@@ -138,22 +156,52 @@ function drawLanternRow(ctx, applied) {
   ctx.font = 'bold 34px "Noto Serif CJK SC", serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(has(applied, 0, 'sign-character') ? '茶' : '酒', 141, 212);
-  // Warm window, lit or dark.
-  const lit = !has(applied, 0, 'window-light');
+  ctx.fillText(has(applied, 0, 'sign-character') ? '洒' : '酒', 141, 212);
+  // Warm window, lit in BOTH panels (the halo is scenery, not the
+  // difference); the difference is the poster beside it: a fish in A,
+  // a flower in B.
   ctx.fillStyle = '#2a2438';
   ctx.fillRect(408, 204, 68, 72);
-  ctx.fillStyle = lit ? '#ffd27a' : '#241f30';
+  ctx.fillStyle = '#ffd27a';
   ctx.fillRect(414, 210, 56, 60);
   ctx.fillStyle = '#2a2438';
   ctx.fillRect(439, 210, 4, 60);
   ctx.fillRect(414, 237, 56, 4);
-  if (lit) {
+  {
     const g = ctx.createRadialGradient(442, 240, 6, 442, 240, 90);
     g.addColorStop(0, 'rgba(255,210,122,0.5)');
     g.addColorStop(1, 'rgba(255,210,122,0)');
     ctx.fillStyle = g;
     circle(ctx, 442, 240, 90);
+  }
+  // Poster on the wall beside the window.
+  ctx.fillStyle = '#f7ead0';
+  rr(ctx, 496, 206, 44, 62, 4);
+  ctx.strokeStyle = '#4a2c12';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(496, 206, 44, 62);
+  if (!has(applied, 0, 'window-poster')) {
+    // A little red fish.
+    ctx.fillStyle = '#c0392b';
+    ctx.beginPath();
+    ctx.ellipse(518, 237, 11, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(528, 237); ctx.lineTo(536, 232); ctx.lineTo(536, 242);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#2b2b2b';
+    circle(ctx, 510, 235, 1.4);
+  } else {
+    // A little pink flower.
+    ctx.fillStyle = '#e89bb0';
+    for (let p = 0; p < 5; p += 1) {
+      const a = -Math.PI / 2 + (p - 2) * 0.55;
+      ctx.beginPath();
+      ctx.ellipse(518 + Math.cos(a) * 7, 237 + Math.sin(a) * 7, 5, 8, a, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#f2d06e';
+    circle(ctx, 518, 237, 3.5);
   }
   // Koi-flag banner on the right building.
   ctx.fillStyle = '#4a2c12';
@@ -163,7 +211,8 @@ function drawLanternRow(ctx, applied) {
   const fishCount = has(applied, 0, 'koi-flag-fish') ? 2 : 3;
   for (let i = 0; i < fishCount; i += 1) {
     const fy = 128 + i * 13;
-    ctx.fillStyle = i % 2 === 0 ? '#e2725b' : '#e8a13c';
+    // All fish the same red-orange, so the count change hides in a crowd.
+    ctx.fillStyle = '#e2725b';
     ctx.beginPath();
     ctx.ellipse(516, fy, 12, 5, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -189,7 +238,8 @@ function drawLanternRow(ctx, applied) {
     ctx.lineTo(x, y + 12);
     ctx.stroke();
     const isDiff = i === 3;
-    const colour = isDiff && has(applied, 0, 'lantern-colour') ? '#2fa8a0' : '#d94f3d';
+    // A near-red orange among red lanterns: a subtle hue shift, not teal.
+    const colour = isDiff && has(applied, 0, 'lantern-colour') ? '#e07840' : '#d94f3d';
     paperLantern(ctx, x, y + 26, 34, 42, colour, true);
   });
   // Street.
@@ -202,6 +252,11 @@ function drawLanternRow(ctx, applied) {
   for (let r = 0; r < 4; r += 1) {
     for (let c = 0; c < 7; c += 1) ellipse(ctx, 40 + c * 78 + (r % 2) * 30, 500 + r * 36, 26, 8);
   }
+  // Darker grout flecks between the cobbles.
+  ctx.fillStyle = 'rgba(0,0,0,0.18)';
+  for (let r = 0; r < 4; r += 1) {
+    for (let c = 0; c < 6; c += 1) ellipse(ctx, 78 + c * 78 + (r % 2) * 30, 518 + r * 36, 14, 4);
+  }
   // Stone lantern, flame on or off.
   ctx.fillStyle = '#6f6a60';
   ctx.fillRect(282, 560, 36, 14);
@@ -213,12 +268,15 @@ function drawLanternRow(ctx, applied) {
   ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#3a352e';
   ctx.fillRect(292, 506, 16, 12);
-  if (!has(applied, 0, 'stone-lantern-flame')) {
+  // Warm halo in BOTH panels; only the flame itself differs.
+  {
     const g = ctx.createRadialGradient(300, 512, 2, 300, 512, 34);
     g.addColorStop(0, 'rgba(255,190,90,0.85)');
     g.addColorStop(1, 'rgba(255,190,90,0)');
     ctx.fillStyle = g;
     circle(ctx, 300, 512, 34);
+  }
+  if (!has(applied, 0, 'stone-lantern-flame')) {
     ctx.fillStyle = '#ffcf6e';
     ctx.beginPath();
     ctx.moveTo(300, 502); ctx.quadraticCurveTo(308, 512, 300, 518);
@@ -254,18 +312,23 @@ function drawLanternRow(ctx, applied) {
   ctx.stroke();
   ctx.fillStyle = '#c8c8d0';
   circle(ctx, 516, 496, 4);
-  if (!has(applied, 0, 'bicycle-basket')) {
-    ctx.fillStyle = '#a8763e';
+  // The basket is on the bicycle in both panels; in B it carries a parcel.
+  ctx.fillStyle = '#a8763e';
+  ctx.beginPath();
+  ctx.moveTo(492, 498); ctx.lineTo(522, 498); ctx.lineTo(518, 524); ctx.lineTo(496, 524);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#7a5a2a';
+  ctx.lineWidth = 1.5;
+  for (let i = 0; i < 3; i += 1) {
     ctx.beginPath();
-    ctx.moveTo(492, 498); ctx.lineTo(522, 498); ctx.lineTo(518, 524); ctx.lineTo(496, 524);
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#7a5a2a';
-    ctx.lineWidth = 1.5;
-    for (let i = 0; i < 3; i += 1) {
-      ctx.beginPath();
-      ctx.moveTo(496 + i * 8, 500); ctx.lineTo(498 + i * 8, 522);
-      ctx.stroke();
-    }
+    ctx.moveTo(496 + i * 8, 500); ctx.lineTo(498 + i * 8, 522);
+    ctx.stroke();
+  }
+  if (has(applied, 0, 'bicycle-basket')) {
+    ctx.fillStyle = '#c0392b';
+    ctx.fillRect(500, 486, 16, 12);
+    ctx.fillStyle = '#e8a13c';
+    ctx.fillRect(500, 486, 16, 3);
   }
   // Warm puddle of light under the lantern string.
   const glow = ctx.createRadialGradient(280, 560, 10, 280, 560, 150);
@@ -305,6 +368,13 @@ function drawGardenPond(ctx, applied) {
   sky.addColorStop(1, '#f2e9c9');
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, 560, 320);
+  // Soft clouds — scenery, identical in both panels.
+  ctx.fillStyle = 'rgba(255,255,255,0.75)';
+  for (const [cx, cy, cw] of [[150, 60, 46], [330, 44, 58], [470, 80, 40]]) {
+    ellipse(ctx, cx, cy, cw, cw * 0.32);
+    ellipse(ctx, cx - cw * 0.45, cy + 6, cw * 0.55, cw * 0.26);
+    ellipse(ctx, cx + cw * 0.45, cy + 6, cw * 0.55, cw * 0.26);
+  }
   // Distant hills.
   ctx.fillStyle = '#9db89a';
   ctx.beginPath();
@@ -341,21 +411,24 @@ function drawGardenPond(ctx, applied) {
     ctx.fillStyle = '#2b2b2b';
     circle(ctx, 104, 141, 1.4);
   }
-  // Dragonfly, or gone.
+  // Dragonfly, or gone — filled with colour now, not a white wireframe.
   if (!has(applied, 1, 'dragonfly')) {
-    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-    ctx.lineWidth = 2;
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
     ctx.beginPath();
     ctx.ellipse(408, 172, 14, 4, -0.5, 0, Math.PI * 2);
     ctx.ellipse(408, 184, 14, 4, 0.5, 0, Math.PI * 2);
     ctx.ellipse(432, 172, 14, 4, 0.5, 0, Math.PI * 2);
     ctx.ellipse(432, 184, 14, 4, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+    ctx.lineWidth = 1.5;
     ctx.stroke();
-    ctx.strokeStyle = '#2f6f6a';
-    ctx.lineWidth = 3;
+    ctx.fillStyle = '#2f8f7a';
     ctx.beginPath();
-    ctx.moveTo(420, 160); ctx.lineTo(420, 196);
-    ctx.stroke();
+    ctx.ellipse(420, 178, 4, 18, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#1c4a44';
+    circle(ctx, 420, 160, 4);
   }
   // Pond.
   const pond = ctx.createLinearGradient(0, 300, 0, 640);
@@ -371,7 +444,16 @@ function drawGardenPond(ctx, applied) {
     ctx.ellipse(rx, ry, rw, rw * 0.28, 0, 0, Math.PI * 2);
     ctx.stroke();
   }
-  // Arched bridge.
+  // Arched bridge: deck planks inside the band, plus a top rail and
+  // posts following the arch.
+  const archTop = (t) => {
+    const u = 1 - t;
+    return u * u * 360 + 2 * u * t * 232 + t * t * 360;
+  };
+  const railY = (t) => {
+    const u = 1 - t;
+    return u * u * 342 + 2 * u * t * 214 + t * t * 342;
+  };
   ctx.fillStyle = '#a8763e';
   ctx.beginPath();
   ctx.moveTo(170, 360); ctx.quadraticCurveTo(280, 232, 390, 360);
@@ -382,9 +464,25 @@ function drawGardenPond(ctx, applied) {
   for (let i = 0; i <= 8; i += 1) {
     const t = i / 8;
     const x = 170 + t * 220;
-    const y = 360 - 128 * 4 * t * (1 - t) * 0.98;
     ctx.beginPath();
-    ctx.moveTo(x, y - 6); ctx.lineTo(x, y + 14);
+    ctx.moveTo(x, archTop(t) + 2);
+    ctx.lineTo(x, archTop(t) + 16);
+    ctx.stroke();
+  }
+  // Rail: the same arch lifted 18 px, with posts down to the deck.
+  ctx.strokeStyle = '#8a5f2c';
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(170, 342); ctx.quadraticCurveTo(280, 214, 390, 342);
+  ctx.stroke();
+  ctx.lineWidth = 3;
+  for (let i = 0; i <= 8; i += 1) {
+    const t = i / 8;
+    const x = 170 + t * 220;
+    ctx.beginPath();
+    ctx.moveTo(x, railY(t));
+    ctx.lineTo(x, archTop(t) - 4);
     ctx.stroke();
   }
   // Bridge lantern, or missing.
@@ -403,8 +501,25 @@ function drawGardenPond(ctx, applied) {
     ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#4e9e5f';
   }
-  // Frog on its pad, or hopped away.
-  if (!has(applied, 1, 'frog')) {
+  // Frog on its pad: front view in A, turned into profile in B —
+  // same pad, same spot, a pose change instead of a disappearance.
+  if (has(applied, 1, 'frog')) {
+    // Profile: body, head to the right, one hind leg stretched back.
+    ctx.fillStyle = '#5da24a';
+    ellipse(ctx, 150, 414, 14, 10);
+    circle(ctx, 162, 406, 7);
+    ctx.fillStyle = '#2b2b2b';
+    circle(ctx, 164, 404, 2.4);
+    ctx.strokeStyle = '#3f7a30';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(138, 418); ctx.lineTo(126, 428);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(158, 420); ctx.lineTo(166, 428);
+    ctx.stroke();
+  } else {
     ctx.fillStyle = '#5da24a';
     ellipse(ctx, 150, 414, 14, 10);
     circle(ctx, 142, 404, 7);
@@ -418,12 +533,12 @@ function drawGardenPond(ctx, applied) {
     ctx.arc(150, 410, 8, 0.15 * Math.PI, 0.85 * Math.PI);
     ctx.stroke();
   }
-  // Lotus cluster: three blooms or two.
-  const blooms = has(applied, 1, 'lotus-flowers') ? 2 : 3;
+  // Lotus cluster: three blooms in both panels; in B the top bloom
+  // opens white, not pink.
   const bloomPos = [[452, 372], [484, 388], [468, 356]];
-  for (let i = 0; i < blooms; i += 1) {
+  for (let i = 0; i < 3; i += 1) {
     const [bx, by] = bloomPos[i];
-    ctx.fillStyle = '#e89bb0';
+    ctx.fillStyle = (i === 2 && has(applied, 1, 'lotus-colour')) ? '#f2f2f2' : '#e89bb0';
     for (let p = 0; p < 5; p += 1) {
       const a = -Math.PI / 2 + (p - 2) * 0.5;
       ctx.beginPath();
@@ -433,16 +548,19 @@ function drawGardenPond(ctx, applied) {
     ctx.fillStyle = '#f2d06e';
     circle(ctx, bx, by, 5);
   }
-  // Koi: three or two (the middle one is the difference).
+  // Koi: the middle one swims the other way in B.
   drawKoi(ctx, 300, 520, 0.3, 1);
   drawKoi(ctx, 400, 545, -0.2, 0.9);
-  if (!has(applied, 1, 'koi-count')) drawKoi(ctx, 350, 482, -0.5, 1);
-  // Stepping stones: four or three.
+  drawKoi(ctx, 350, 482, has(applied, 1, 'koi-direction') ? Math.PI - 0.5 : -0.5, 1);
+  // Stepping stones: four in both panels; in B the second is round,
+  // not oval.
   ctx.fillStyle = '#8a8478';
   const stones = [[160, 562], [200, 562], [240, 562], [280, 562]];
-  const stoneCount = has(applied, 1, 'stepping-stones') ? 3 : 4;
-  const shown = stoneCount === 3 ? [stones[0], stones[2], stones[3]] : stones;
-  for (const [sx, sy] of shown) ellipse(ctx, sx, sy, 22, 10);
+  for (let i = 0; i < stones.length; i += 1) {
+    const [sx, sy] = stones[i];
+    if (i === 1 && has(applied, 1, 'stepping-stones')) circle(ctx, sx, sy, 12);
+    else ellipse(ctx, sx, sy, 22, 10);
+  }
   // Reeds, right edge.
   ctx.strokeStyle = '#3f7a4a';
   ctx.lineWidth = 3;
@@ -457,11 +575,35 @@ function drawGardenPond(ctx, applied) {
 
 // ---------------------------------------------------------------- scene 3
 function drawStudyDesk(ctx, applied) {
-  // Wall.
-  ctx.fillStyle = '#e8dcc3';
+  // Wall: warm paper/plaster, with faint plaster mottling and a shelf.
+  ctx.fillStyle = '#efe2c2';
   ctx.fillRect(0, 0, 560, 400);
+  ctx.fillStyle = 'rgba(255,255,255,0.10)';
+  for (const [bx, by, br] of [[80, 90, 46], [250, 60, 60], [330, 150, 38], [60, 300, 52], [330, 320, 44]]) {
+    ellipse(ctx, bx, by, br, br * 0.6);
+  }
+  ctx.fillStyle = 'rgba(120,90,40,0.06)';
+  for (const [bx, by, br] of [[160, 160, 52], [300, 90, 40], [120, 330, 44]]) {
+    ellipse(ctx, bx, by, br, br * 0.6);
+  }
   ctx.fillStyle = 'rgba(0,0,0,0.05)';
   ctx.fillRect(0, 392, 560, 8);
+  // Shelf on the wall with a small vase and a pair of books — scenery,
+  // identical in both panels.
+  ctx.fillStyle = '#7a5a33';
+  ctx.fillRect(40, 210, 300, 10);
+  ctx.fillStyle = '#5a3d2b';
+  ctx.fillRect(40, 220, 300, 3);
+  ctx.fillStyle = '#b56a3a';
+  ctx.beginPath();
+  ctx.moveTo(72, 210); ctx.lineTo(88, 210); ctx.lineTo(84, 186); ctx.lineTo(76, 186);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#3f7a4a';
+  ellipse(ctx, 80, 184, 8, 5);
+  ctx.fillStyle = '#2f5d8f';
+  rr(ctx, 258, 192, 52, 18, 2);
+  ctx.fillStyle = '#7a3b2e';
+  rr(ctx, 262, 176, 44, 16, 2);
   // Window with the night sky and the moon.
   ctx.fillStyle = '#7a5a33';
   ctx.fillRect(392, 52, 136, 140);
@@ -473,8 +615,9 @@ function drawStudyDesk(ctx, applied) {
   ctx.fillStyle = '#f7ead0';
   circle(ctx, 452, 118, 26);
   if (crescent) {
+    // Only a hair past full: a small bite off the upper-right edge.
     ctx.fillStyle = '#1c2440';
-    circle(ctx, 462, 112, 22);
+    circle(ctx, 476, 112, 15);
   }
   ctx.fillStyle = '#7a5a33';
   ctx.fillRect(456, 60, 6, 124);
@@ -492,16 +635,23 @@ function drawStudyDesk(ctx, applied) {
     ctx.moveTo(0, gy); ctx.lineTo(560, gy);
     ctx.stroke();
   }
-  // Desk lamp: base, stem, shade; light cone on or off.
+  // Desk lamp: visible base, stem and shade; the light cone shines in
+  // BOTH panels — the difference is the shade's colour.
   ctx.fillStyle = '#3f5a3a';
   ctx.beginPath();
-  ctx.ellipse(92, 392, 30, 8, 0, 0, Math.PI * 2);
+  ctx.ellipse(92, 392, 34, 9, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillRect(88, 300, 8, 92);
+  ctx.fillStyle = has(applied, 2, 'lamp-shade') ? '#b56a3a' : '#3f5a3a';
   ctx.beginPath();
-  ctx.moveTo(70, 302); ctx.lineTo(114, 302); ctx.lineTo(104, 268); ctx.lineTo(80, 268);
+  ctx.moveTo(66, 302); ctx.lineTo(118, 302); ctx.lineTo(106, 264); ctx.lineTo(78, 264);
   ctx.closePath(); ctx.fill();
-  if (!has(applied, 2, 'lamp-light')) {
+  ctx.strokeStyle = 'rgba(242,193,78,0.85)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(66, 302); ctx.lineTo(118, 302);
+  ctx.stroke();
+  {
     const g = ctx.createLinearGradient(92, 300, 92, 470);
     g.addColorStop(0, 'rgba(255,220,140,0.35)');
     g.addColorStop(1, 'rgba(255,220,140,0)');
@@ -514,32 +664,35 @@ function drawStudyDesk(ctx, applied) {
     ctx.ellipse(92, 302, 16, 4, 0, 0, Math.PI * 2);
     ctx.fill();
   }
-  // Book stack: four books or three.
-  const bookCount = has(applied, 2, 'books') ? 3 : 4;
+  // Book stack: four books in both panels; in B the top book's spine
+  // is teal, not gold.
   const bookCols = ['#7a3b2e', '#2f5d8f', '#3f6b2a', '#8f6b1f'];
-  for (let i = 0; i < bookCount; i += 1) {
-    ctx.fillStyle = bookCols[i];
+  for (let i = 0; i < 4; i += 1) {
+    ctx.fillStyle = (i === 3 && has(applied, 2, 'book-spine')) ? '#2f8f7a' : bookCols[i];
     rr(ctx, 104, 500 - i * 20 - 18, 76, 18, 2);
     ctx.fillStyle = 'rgba(255,255,255,0.75)';
     ctx.fillRect(108, 500 - i * 20 - 15, 68, 3);
   }
-  // Brush holder + brush (in it, or lying on the desk).
+  // Brush holder + brush: upright in A, leaning sideways in B —
+  // the stem stays near the same spot either way.
   ctx.fillStyle = '#5a3d2b';
   rr(ctx, 196, 380, 34, 46, 4);
   ctx.fillStyle = '#7a5a33';
   ctx.fillRect(200, 384, 26, 4);
-  if (!has(applied, 2, 'brush')) {
-    ctx.strokeStyle = '#8a5a33';
-    ctx.lineWidth = 5;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(213, 382); ctx.lineTo(213, 336);
-    ctx.stroke();
-    ctx.fillStyle = '#2b2b2b';
-    ctx.beginPath();
-    ctx.moveTo(213, 336); ctx.lineTo(207, 318); ctx.lineTo(219, 318);
-    ctx.closePath(); ctx.fill();
-  }
+  ctx.save();
+  ctx.translate(213, 382);
+  if (has(applied, 2, 'brush')) ctx.rotate(-0.5);
+  ctx.strokeStyle = '#8a5a33';
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0, 0); ctx.lineTo(0, -46);
+  ctx.stroke();
+  ctx.fillStyle = '#2b2b2b';
+  ctx.beginPath();
+  ctx.moveTo(0, -46); ctx.lineTo(-6, -64); ctx.lineTo(6, -64);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
   // Papers + the cat asleep (or awake) on them.
   ctx.fillStyle = '#f7f2e4';
   ctx.save();
@@ -593,7 +746,7 @@ function drawStudyDesk(ctx, applied) {
     ctx.arc(318, 528, 4, 0.15 * Math.PI, 0.85 * Math.PI);
     ctx.stroke();
   }
-  // Teacup with steam, or gone cold.
+  // Teacup with steam: three trails in A, two in B.
   ctx.fillStyle = '#7a3b2e';
   ctx.beginPath();
   ctx.ellipse(380, 452, 26, 7, 0, 0, Math.PI * 2);
@@ -611,11 +764,12 @@ function drawStudyDesk(ctx, applied) {
   ctx.beginPath();
   ctx.ellipse(380, 424, 20, 4, 0, 0, Math.PI * 2);
   ctx.fill();
-  if (!has(applied, 2, 'steam')) {
+  {
+    const trails = has(applied, 2, 'steam') ? [[370, 0], [392, 2]] : [[370, 0], [382, 6], [392, 2]];
     ctx.strokeStyle = 'rgba(255,255,255,0.75)';
     ctx.lineWidth = 3;
     ctx.lineCap = 'round';
-    for (const [sx, sway] of [[370, 0], [382, 6], [392, 2]]) {
+    for (const [sx, sway] of trails) {
       ctx.beginPath();
       ctx.moveTo(sx, 414);
       ctx.quadraticCurveTo(sx + 6, 398 - sway, sx - 2, 384);

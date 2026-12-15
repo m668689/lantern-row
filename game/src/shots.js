@@ -2,9 +2,12 @@
 // and the self-test behind ?selftest=1. Every scene is staged by
 // playing the real rules forward, so the frame is what a real game
 // looks like and the same seed always gives the same frame.
+// start = Study Desk mid-hunt (3 found, 4 left); play = Lantern Row
+// mid-hunt (3 found); play2 = Garden Pond mid-hunt (2 found);
+// end = the win screen after a full self-test play-through.
 
 import { DIFFS_PER_SCENE, SCENES } from './config.js';
-import { SCREEN_PLAY, SCREEN_TITLE, SCREEN_WIN } from './render.js';
+import { SCREEN_PLAY, SCREEN_WIN } from './render.js';
 
 /** Click every difference of the current scene, in order. */
 function findAllInScene(world) {
@@ -22,13 +25,18 @@ export function runSelftest(world) {
   world.startGame();
   let found = 0;
   let misses = 0;
+  // Realistic per-scene durations (the staged win shot must read like
+  // a real game, not a 3-second speedrun). Each scene also takes one
+  // deliberate miss (+5 s each), so the ticks are 5 s short of the
+  // displayed scene times: 96 s / 118 s / 89 s, total 5:03.
+  const sceneTicks = [91000, 113000, 84000];
   for (let scene = 0; scene < SCENES.length; scene += 1) {
     // One deliberate miss per scene, to prove misses are counted.
     const before = world.state.misses;
     world.clickAt(20, 20, world.state.sceneTimeMs);
     if (world.state.misses !== before + 1) return { passed: false, reason: 'miss not counted' };
     misses += 1;
-    world.tick(1000);
+    world.tick(sceneTicks[scene]);
     if (!findAllInScene(world)) return { passed: false, reason: `scene ${scene} not completed` };
     found += DIFFS_PER_SCENE;
     if (world.state.phase === 'sceneDone') world.nextScene();
@@ -84,7 +92,23 @@ export function stageShot(name, world) {
     void report;
     return { screen: SCREEN_WIN, now: 6.0 };
   }
-  // Start: the title over the fresh scenes.
-  world.reset();
-  return { screen: SCREEN_TITLE, now: 6.0 };
+  // Start: Study Desk mid-hunt — the first three differences found,
+  // four still unfound, counter reading "4 remaining". (The title
+  // screen stays in the game; it is no longer a submitted screenshot.)
+  world.startGame();
+  world.tick(45000);
+  findAllInScene(world);
+  world.nextScene();
+  world.tick(38000);
+  findAllInScene(world);
+  world.nextScene();
+  {
+    const scene = SCENES[2];
+    for (let i = 0; i < 3; i += 1) {
+      const d = scene.diffs[i];
+      world.clickAt(d.x, d.y, world.state.sceneTimeMs);
+    }
+  }
+  world.tick(52000);
+  return { screen: SCREEN_PLAY, now: 6.0 };
 }

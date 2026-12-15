@@ -5,9 +5,18 @@
 // scenes win the game.
 
 import { DIFFS_PER_SCENE, HINTS_PER_SCENE, SCENES, diffAt } from './config.js';
+import { createRng } from './random.js';
+
+/** A wrong click costs 5 seconds on both clocks. */
+export const MISS_PENALTY_MS = 5000;
+
+/** The hint pulse is a wide (~70 px) ring, offset from the difference. */
+export const HINT_PULSE_RADIUS = 70;
 
 export function createWorld(seed) {
   const state = freshState(seed);
+  // Seeded stream for hint offsets, so the same seed replays the same hints.
+  const rng = createRng((seed >>> 0) ^ 0x9e3779b9);
 
   function freshState(s) {
     return {
@@ -66,10 +75,19 @@ export function createWorld(seed) {
     state.message = null;
   }
 
+  /** Restart the current scene, keeping the hints left: R must not
+   * refill them. Found marks and the scene clock reset as usual. */
+  function restartScene() {
+    const hints = state.hintsLeft;
+    startScene(state.sceneIndex);
+    state.hintsLeft = hints;
+  }
+
   function reset() {
     const keep = state.bestTimeMs;
     Object.assign(state, freshState(state.seed));
     state.bestTimeMs = keep;
+    rng.restore((state.seed ^ 0x9e3779b9) >>> 0);
   }
 
   function startGame() {
@@ -110,7 +128,10 @@ export function createWorld(seed) {
       return 'found';
     }
     state.misses += 1;
-    state.lastMiss = { x, y, at: nowMs };
+    // A miss costs time on both clocks.
+    state.sceneTimeMs += MISS_PENALTY_MS;
+    state.totalTimeMs += MISS_PENALTY_MS;
+    state.lastMiss = { x, y, at: state.sceneTimeMs };
     return 'miss';
   }
 
@@ -123,13 +144,22 @@ export function createWorld(seed) {
     return accuracy();
   }
 
-  /** Spend one hint: pulse the region of the first unfound difference. */
+  /** Spend one hint: pulse a wide region near one unfound difference.
+   * The pulse is offset from the difference on purpose, so it narrows
+   * the search without naming the spot. */
   function useHint(nowMs) {
     if (state.phase !== 'play' || state.hintsLeft <= 0) return null;
     for (let i = 0; i < DIFFS_PER_SCENE; i += 1) {
       if (!state.found.has(i)) {
         state.hintsLeft -= 1;
-        state.hint = { diffIndex: i, until: nowMs + 2500 };
+        const angle = rng.next() * Math.PI * 2;
+        const dist = 18 + rng.next() * 14;
+        state.hint = {
+          diffIndex: i,
+          until: nowMs + 2500,
+          ox: Math.cos(angle) * dist,
+          oy: Math.sin(angle) * dist,
+        };
         return scene().diffs[i];
       }
     }
@@ -169,6 +199,7 @@ export function createWorld(seed) {
     reset,
     startGame,
     startScene,
+    restartScene,
     tick,
     clickAt,
     accuracy,

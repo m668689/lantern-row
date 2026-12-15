@@ -27,28 +27,32 @@ function fmtTime(ms) {
 }
 
 function goldRing(ctx, x, y, r, pulse) {
+  // Slim ring that leaves the difference visible inside it, with a
+  // small filled badge on the ring edge at 2 o'clock instead of a
+  // centre tick (the tick used to cover the difference itself).
+  const rr2 = r * 0.85;
   ctx.save();
   ctx.strokeStyle = GOLD;
-  ctx.lineWidth = 4;
+  ctx.lineWidth = 3;
   ctx.shadowColor = 'rgba(242,193,78,0.9)';
-  ctx.shadowBlur = 12;
+  ctx.shadowBlur = 7;
   ctx.beginPath();
-  ctx.arc(x, y, r + (pulse ? Math.sin(pulse * 6) * 2 : 0), 0, Math.PI * 2);
+  ctx.arc(x, y, rr2 + (pulse ? Math.sin(pulse * 6) * 2 : 0), 0, Math.PI * 2);
   ctx.stroke();
   ctx.shadowBlur = 0;
-  ctx.lineWidth = 1.5;
-  ctx.strokeStyle = 'rgba(242,193,78,0.7)';
+  const bx = x + Math.cos(-Math.PI / 4) * rr2;
+  const by = y + Math.sin(-Math.PI / 4) * rr2;
+  ctx.fillStyle = GOLD;
   ctx.beginPath();
-  ctx.arc(x, y, r + 6, 0, Math.PI * 2);
-  ctx.stroke();
-  // Tick inside the ring.
-  ctx.strokeStyle = GOLD;
-  ctx.lineWidth = 3;
+  ctx.arc(bx, by, 7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#7a5a10';
+  ctx.lineWidth = 2;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(x - 7, y);
-  ctx.lineTo(x - 2, y + 6);
-  ctx.lineTo(x + 8, y - 6);
+  ctx.moveTo(bx - 3.5, by);
+  ctx.lineTo(bx - 1, by + 2.5);
+  ctx.lineTo(bx + 4, by - 2.5);
   ctx.stroke();
   ctx.restore();
 }
@@ -77,16 +81,16 @@ export function createRenderer(canvas) {
     ctx.fillStyle = MUTED;
     ctx.font = '15px Georgia, serif';
     ctx.fillText('Spot the difference — seven in every scene', 28, 62);
-    // Scene name + counter, centred.
+    // Scene name + difficulty, centred.
     ctx.fillStyle = INK;
     ctx.font = 'bold 22px Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`Scene ${s.sceneIndex + 1} of 3 — ${scene.name} · ${scene.chinese}`, CANVAS_W / 2, 28);
+    ctx.fillText(`Scene ${s.sceneIndex + 1} · ${scene.difficulty} — ${scene.name} · ${scene.chinese}`, CANVAS_W / 2, 28);
     if (screen === SCREEN_PLAY || screen === SCREEN_SCENE_DONE) {
       ctx.fillStyle = s.found.size === DIFFS_PER_SCENE ? '#8fd07a' : GOLD;
-      ctx.font = 'bold 26px Georgia, serif';
+      ctx.font = 'bold 22px Georgia, serif';
       ctx.fillText(
-        s.found.size === DIFFS_PER_SCENE ? 'Scene complete!' : `${DIFFS_PER_SCENE - s.found.size} remaining`,
+        s.found.size === DIFFS_PER_SCENE ? 'Scene complete!' : `${s.found.size} / ${DIFFS_PER_SCENE} found · ${DIFFS_PER_SCENE - s.found.size} remaining`,
         CANVAS_W / 2, 60,
       );
     }
@@ -157,7 +161,8 @@ export function createRenderer(canvas) {
       const d = scene.diffs[i];
       goldRing(ctx, d.x, d.y, d.r, 0);
     }
-    // Hint pulse on the next unfound difference.
+    // Hint pulse: a wide (~70 px) ring offset from the difference,
+    // so it narrows the search without naming the spot.
     if (s.hint !== null) {
       const d = scene.diffs[s.hint.diffIndex];
       const remain = (s.hint.until - s.sceneTimeMs) / 2500;
@@ -168,7 +173,7 @@ export function createRenderer(canvas) {
       ctx.shadowColor = 'rgba(143,208,255,0.9)';
       ctx.shadowBlur = 14;
       ctx.beginPath();
-      ctx.arc(d.x, d.y, d.r + 8 + Math.sin(now * 8) * 3, 0, Math.PI * 2);
+      ctx.arc(d.x + (s.hint.ox ?? 0), d.y + (s.hint.oy ?? 0), 70 + Math.sin(now * 8) * 4, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
@@ -284,35 +289,53 @@ export function createRenderer(canvas) {
     ctx.textAlign = 'left';
   }
 
-  function drawWin(view) {
+  function drawWin(view, hideBest) {
     const s = view.state;
-    ctx.fillStyle = 'rgba(10,8,16,0.55)';
+    // Light dimming and a slimmer card, so the finished scene and its
+    // gold rings stay visible around the card.
+    ctx.fillStyle = 'rgba(10,8,16,0.35)';
     ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    const cardH = hideBest ? 340 : 368;
     ctx.fillStyle = 'rgba(20,14,28,0.94)';
-    rr(ctx, 320, 180, 640, 380, 16);
+    rr(ctx, 320, 180, 640, cardH, 16);
     ctx.strokeStyle = GOLD;
     ctx.lineWidth = 2;
-    ctx.strokeRect(320, 180, 640, 380);
+    ctx.strokeRect(320, 180, 640, cardH);
     ctx.fillStyle = GOLD;
     ctx.font = 'bold 46px "Noto Serif CJK SC", Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText('🏮 All 21 found!', CANVAS_W / 2, 252);
+    ctx.fillText('🏮 All 21 found!', CANVAS_W / 2, 248);
     ctx.fillStyle = INK;
     ctx.font = '24px Georgia, serif';
-    ctx.fillText('You walked every lantern-lit street to its end.', CANVAS_W / 2, 300);
+    ctx.fillText('You walked every lantern-lit street to its end.', CANVAS_W / 2, 292);
+    ctx.fillStyle = GOLD;
+    ctx.font = 'bold 22px Georgia, serif';
+    ctx.fillText('21 / 21 DIFFERENCES FOUND', CANVAS_W / 2, 326);
+    // One completion mark per scene, with its time.
+    ctx.font = '18px Georgia, serif';
+    for (let i = 0; i < 3; i += 1) {
+      const y = 356 + i * 24;
+      const line = `${SCENES[i].name} · ${SCENES[i].chinese} · ${fmtTime(s.sceneTimesMs[i] ?? 0)}`;
+      const w = ctx.measureText(line).width;
+      ctx.fillStyle = '#8fd07a';
+      ctx.fillText('✓', CANVAS_W / 2 - w / 2 - 16, y);
+      ctx.fillStyle = INK;
+      ctx.fillText(line, CANVAS_W / 2, y);
+    }
     ctx.fillStyle = MUTED;
     ctx.font = '20px Georgia, serif';
-    ctx.fillText(`Total time  ${fmtTime(s.totalTimeMs)}`, CANVAS_W / 2, 348);
-    ctx.fillText(`Accuracy  ${view.accuracy}%  (${s.hits} hits · ${s.misses} misses)`, CANVAS_W / 2, 382);
-    for (let i = 0; i < 3; i += 1) {
-      ctx.fillText(`${SCENES[i].name}: ${fmtTime(s.sceneTimesMs[i] ?? 0)}`, CANVAS_W / 2, 416 + i * 30);
+    ctx.fillText(`Total time  ${fmtTime(s.totalTimeMs)}`, CANVAS_W / 2, 440);
+    ctx.fillText(`Accuracy  ${view.accuracy}%  (${s.hits} hits · ${s.misses} misses)`, CANVAS_W / 2, 468);
+    let y = 496;
+    if (!hideBest) {
+      ctx.fillStyle = GOLD;
+      ctx.font = '19px Georgia, serif';
+      ctx.fillText(`Best full game: ${fmtTime(s.bestTimeMs ?? s.totalTimeMs)}`, CANVAS_W / 2, y);
+      y += 28;
     }
-    ctx.fillStyle = GOLD;
-    ctx.font = '19px Georgia, serif';
-    ctx.fillText(`Best full game: ${fmtTime(s.bestTimeMs ?? s.totalTimeMs)}`, CANVAS_W / 2, 516);
     ctx.fillStyle = INK;
     ctx.font = 'bold 19px Georgia, serif';
-    ctx.fillText('Click or press Space to play again', CANVAS_W / 2, 544);
+    ctx.fillText('Click or press Space to play again', CANVAS_W / 2, y);
     ctx.textAlign = 'left';
   }
 
@@ -328,7 +351,7 @@ export function createRenderer(canvas) {
     drawDivider();
     drawBottomBar(view, screen);
     if (screen === SCREEN_SCENE_DONE) drawSceneDone(view);
-    else if (screen === SCREEN_WIN) drawWin(view);
+    else if (screen === SCREEN_WIN) drawWin(view, opts.hideBest);
     if (opts.muted) {
       ctx.fillStyle = MUTED;
       ctx.font = '15px Georgia, serif';

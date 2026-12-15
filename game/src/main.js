@@ -51,7 +51,9 @@ function runShot(name) {
   const scene = stageShot(name, world);
   let painted = 0;
   function paint() {
-    renderer.draw(viewState(), scene.screen, { muted: isMuted() }, scene.now);
+    // The staged win shot hides the best-time line: the self-test's
+    // staged total is not a real player's best.
+    renderer.draw(viewState(), scene.screen, { muted: isMuted(), hideBest: name === 'end' }, scene.now);
     painted += 1;
     if (painted < 2) requestAnimationFrame(paint);
     else window.__shotReady = true;
@@ -119,8 +121,8 @@ function runGame() {
       announce(muted ? 'Sound off.' : 'Sound on.');
     }
     if (actions & ACTION_RESTART && screen === SCREEN_PLAY) {
-      world.startScene(world.state.sceneIndex);
-      announce('Scene restarted.');
+      world.restartScene();
+      announce('Scene restarted. Hints left stay as they were.');
       return;
     }
     if (actions & ACTION_HINT && screen === SCREEN_PLAY) {
